@@ -136,6 +136,10 @@ if state.playing:
     st.stop()
 
 st.title("📚 Study Place")
+st.write(
+    "Free study help in one place: a math calculator with formulas, science practice "
+    "questions for grades 1–12, and \"Who is this person?\" history quizzes."
+)
 math_tab, science_tab, history_tab = st.tabs(["🧮 Math", "🔬 Science", "🏛️ History"])
 
 with math_tab:
