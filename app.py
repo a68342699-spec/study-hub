@@ -9,7 +9,7 @@ from questions import FORMULAS, HISTORY, SCIENCE
 GAME_URL = "https://nitro.car/"
 SECRET_PHRASE = "run the ones"  # never show this on the page
 
-st.set_page_config(page_title="Study Hub", page_icon="📚", layout="wide")
+st.set_page_config(page_title="Study Place", page_icon="📚", layout="wide")
 state = st.session_state
 
 
@@ -135,7 +135,7 @@ if state.playing:
     show_game()
     st.stop()
 
-st.title("📚 Study Hub")
+st.title("📚 Study Place")
 math_tab, science_tab, history_tab = st.tabs(["🧮 Math", "🔬 Science", "🏛️ History"])
 
 with math_tab:
