@@ -2,7 +2,6 @@ import random
 
 import streamlit as st
 
-from animation import launch_animation
 from calculator import calculate
 from questions import FORMULAS, HISTORY, SCIENCE
 
@@ -37,22 +36,19 @@ FOCUS_SCRIPT = """
 def show_game():
     st.html("""
     <style>
-      .stMainBlockContainer { padding: 3.75rem 1rem 0; }
+      .stMainBlockContainer { padding: 3.75rem 0 0; max-width: none; }
+      .stMainBlockContainer .stVerticalBlock { gap: 0; }
       .stElementContainer:has(iframe[data-testid="stIFrame"]),
       iframe[data-testid="stIFrame"] {
-        height: calc(100vh - 9.5rem) !important; min-height: 400px; flex: none !important;
+        height: calc(100vh - 4rem) !important; min-height: 400px; flex: none !important;
       }
-      @media (max-width: 640px) {
-        .stElementContainer:has(iframe[data-testid="stIFrame"]),
-        iframe[data-testid="stIFrame"] { height: calc(100vh - 12rem) !important; }
-      }
+      .st-key-exit { position: absolute !important; left: -9999px; }
     </style>
     """)
-    with st.container(horizontal=True, vertical_alignment="center"):
-        st.button("← Back to studying", on_click=leave_game, shortcut="p")
-        st.markdown(f"🚗 Game by [nitro.car]({GAME_URL}) · Point here and press P to exit")
     st.iframe(GAME_URL, height=750)
-    st.html(launch_animation())
+    # Off-screen button: it only exists so that P has something to press.
+    with st.container(key="exit"):
+        st.button("Exit", on_click=leave_game, shortcut="p")
     st.html(FOCUS_SCRIPT, unsafe_allow_javascript=True)
 
 
