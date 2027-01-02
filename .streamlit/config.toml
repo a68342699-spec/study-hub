@@ -1,0 +1,14 @@
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#1f6f5c"
+backgroundColor = "#fbfaf5"
+secondaryBackgroundColor = "#efeee2"
+textColor = "#1c2b33"
+borderColor = "#dcdccf"
+showWidgetBorder = true
+baseRadius = "0.7rem"
+font = "'Nunito Sans':https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&display=swap, sans-serif"
+headingFont = "Bitter:https://fonts.googleapis.com/css2?family=Bitter:wght@600;700;800&display=swap, serif"
