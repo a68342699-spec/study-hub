@@ -46,17 +46,27 @@ def leave_game():
 FOCUS_SCRIPT = """
 <script>
 (() => {
-  const game = document.querySelector('iframe[data-testid="stIFrame"]');
-  if (!game || game.dataset.focusReady) return;
-  game.dataset.focusReady = "1";
-  let outside = false;
-  const takeBack = () => {
-    if (outside && game.isConnected && document.activeElement === game) { game.blur(); window.focus(); }
+  clearInterval(window.gameFocusTimer);
+  let game = null, outside = false;
+  const takeBack = () => { if (game) game.blur(); window.focus(); };
+  const onMove = () => {
+    if (game && (!outside || !document.hasFocus())) { outside = true; takeBack(); }
   };
-  game.addEventListener("mouseenter", () => { outside = false; game.focus(); });
-  game.addEventListener("mouseleave", () => { outside = true; takeBack(); });
-  // The game can grab the keyboard again while it loads, so keep checking.
-  const timer = setInterval(() => game.isConnected ? takeBack() : clearInterval(timer), 250);
+  document.addEventListener("mousemove", onMove);
+  window.gameFocusTimer = setInterval(() => {
+    if (!game) {  // the game's frame can appear after this script runs
+      game = document.querySelector('iframe[data-testid="stIFrame"]');
+      if (!game) return;
+      game.dataset.focusReady = "1";
+      game.addEventListener("mouseenter", () => { outside = false; game.focus(); });
+      game.addEventListener("mouseleave", () => { outside = true; takeBack(); });
+    } else if (!game.isConnected) {
+      clearInterval(window.gameFocusTimer);
+      document.removeEventListener("mousemove", onMove);
+    } else if (outside && document.activeElement === game) {
+      takeBack();  // the game can grab the keyboard again while it loads
+    }
+  }, 250);
 })();
 </script>
 """
