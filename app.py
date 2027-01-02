@@ -18,6 +18,22 @@ def leave_game():
     state.playing = False
 
 
+# Browsers send key presses only to the frame in use, so the page can't see P while
+# the game has the keyboard. Pointing at the page takes the keyboard back from the
+# game, and pointing at the game returns it.
+FOCUS_SCRIPT = """
+<script>
+(() => {
+  const game = document.querySelector('iframe[data-testid="stIFrame"]');
+  if (!game || game.dataset.focusReady) return;
+  game.dataset.focusReady = "1";
+  game.addEventListener("mouseenter", () => game.focus());
+  game.addEventListener("mouseleave", () => { game.blur(); window.focus(); });
+})();
+</script>
+"""
+
+
 def show_game():
     st.html("""
     <style>
@@ -26,13 +42,18 @@ def show_game():
       iframe[data-testid="stIFrame"] {
         height: calc(100vh - 9.5rem) !important; min-height: 400px; flex: none !important;
       }
+      @media (max-width: 640px) {
+        .stElementContainer:has(iframe[data-testid="stIFrame"]),
+        iframe[data-testid="stIFrame"] { height: calc(100vh - 12rem) !important; }
+      }
     </style>
     """)
     with st.container(horizontal=True, vertical_alignment="center"):
-        st.button("← Back to studying", on_click=leave_game)
-        st.markdown(f"🚗 Game by [nitro.car]({GAME_URL})")
+        st.button("← Back to studying", on_click=leave_game, shortcut="p")
+        st.markdown(f"🚗 Game by [nitro.car]({GAME_URL}) · Point here and press P to exit")
     st.iframe(GAME_URL, height=750)
     st.html(launch_animation())
+    st.html(FOCUS_SCRIPT, unsafe_allow_javascript=True)
 
 
 # ---------- Calculator ----------
