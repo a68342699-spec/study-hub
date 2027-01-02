@@ -1,3 +1,4 @@
+import hashlib
 import random
 
 import streamlit as st
@@ -6,13 +7,35 @@ from calculator import calculate
 from questions import FORMULAS, HISTORY, SCIENCE
 
 GAME_URL = "https://nitro.car/"
-SECRET_PHRASE = "run the ones"  # never show this on the page
+# SHA-256 of each phrase (lowercase, single spaces), so the phrases are not readable here.
+FIRST_STEP = "53ae79b10930364fec965386acc392e2f8d1606032dc41abf4b82e6d5946e779"
+SECOND_STEP = "8f7cf590accbe6e62c2d1b25c222a3d111e8c2b22e725982542455d210efcee7"
 
 st.set_page_config(page_title="Study Place", page_icon="📚", layout="wide")
 state = st.session_state
 
 
 # ---------- Game screen ----------
+def matches(text, step):
+    return hashlib.sha256(" ".join(text.lower().split()).encode()).hexdigest() == step
+
+
+def check_second_step():
+    if matches(state.entry, SECOND_STEP):
+        state.waiting, state.playing = False, True
+    state.entry = ""
+
+
+def show_blank_page():
+    st.html("""
+    <style>
+      [data-testid="stHeader"], [data-testid="InputInstructions"] { display: none !important; }
+      .stMainBlockContainer { max-width: 26rem; padding-top: 40vh; }
+    </style>
+    """)
+    st.text_input("Input", key="entry", on_change=check_second_step, label_visibility="collapsed", autocomplete="off")
+
+
 def leave_game():
     state.playing = False
 
@@ -26,8 +49,14 @@ FOCUS_SCRIPT = """
   const game = document.querySelector('iframe[data-testid="stIFrame"]');
   if (!game || game.dataset.focusReady) return;
   game.dataset.focusReady = "1";
-  game.addEventListener("mouseenter", () => game.focus());
-  game.addEventListener("mouseleave", () => { game.blur(); window.focus(); });
+  let outside = false;
+  const takeBack = () => {
+    if (outside && game.isConnected && document.activeElement === game) { game.blur(); window.focus(); }
+  };
+  game.addEventListener("mouseenter", () => { outside = false; game.focus(); });
+  game.addEventListener("mouseleave", () => { outside = true; takeBack(); });
+  // The game can grab the keyboard again while it loads, so keep checking.
+  const timer = setInterval(() => game.isConnected ? takeBack() : clearInterval(timer), 250);
 })();
 </script>
 """
@@ -56,8 +85,8 @@ def show_game():
 def run_calculator():
     text = state.calc.strip()
     state.calc_result = None
-    if " ".join(text.lower().split()) == SECRET_PHRASE:
-        state.playing = True
+    if matches(text, FIRST_STEP):
+        state.waiting = True
         state.calc = ""
     elif text:
         try:
@@ -246,7 +275,7 @@ PAGES = {
 }
 
 # ---------- Run ----------
-for key, value in {"playing": False, "calc": "", "calc_result": None, "best": {},
+for key, value in {"playing": False, "waiting": False, "calc": "", "calc_result": None, "best": {},
                    "grade": 1, "topic": next(iter(HISTORY))}.items():
     state.setdefault(key, value)
 
@@ -255,9 +284,11 @@ for key in list(state):
     if key in ("grade", "topic", "calc") or str(key).startswith("answer|"):
         state[key] = state[key]
 
-page = st.navigation(list(PAGES.values()), position="hidden" if state.playing else "top")
+page = st.navigation(list(PAGES.values()), position="hidden" if state.playing or state.waiting else "top")
 if state.playing:
     show_game()
+elif state.waiting:
+    show_blank_page()
 else:
     st.set_page_config(page_title="Study Place" if page.title == "Home" else f"{page.title} | Study Place")
     st.html(STYLE)
